@@ -1,0 +1,48 @@
+name: Build APK from zip
+on:
+  push:
+    paths: ['*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip (the zip stays in the repo)
+        run: |
+          mkdir -p /tmp/src
+          Z=$(ls *.zip 2>/dev/null | head -n1 || true)
+          if [ -n "$Z" ]; then unzip -oq "$Z" -d /tmp/src; else cp -r . /tmp/src; fi
+          P=$(find /tmp/src -name pubspec.yaml -not -path '*/.*' | head -n1)
+          [ -n "$P" ] || { echo "pubspec.yaml not found in zip"; exit 1; }
+          echo "APP_DIR=$(dirname "$P")" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare Android project
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          flutter create . --platforms=android --project-name nova_app
+          sed -i 's/CardTheme(/CardThemeData(/' lib/core/theme.dart
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:usesCleartextTraffic="true"|' $M
+          flutter pub get
+      - name: Build APK
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          URL=http://10.0.2.2:8000
+          [ -f api_url.txt ] && URL=$(tr -d '[:space:]' < api_url.txt)
+          flutter build apk --release --dart-define=API_URL="$URL" --dart-define=API_KEY=change-me
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$APP_DIR/build/app/outputs/flutter-apk/app-release.apk" nova.apk
+          gh release create "apk-${{ github.run_number }}" nova.apk --title "Nova APK #${{ github.run_number }}" --notes "نسخة تجريبية"
