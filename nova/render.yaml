@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: nova-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - {key: CHAT_MODEL, value: openai/gpt-4o-mini}
+      - {key: EDU_MODEL, value: openai/gpt-4o-mini}
+      - {key: CODE_MODEL, value: openai/gpt-4o-mini}
+      - {key: EMBED_MODEL, value: openai/text-embedding-3-small}
+      - {key: OPENAI_API_KEY, sync: false}
+      - {key: QDRANT_URL, sync: false}
+      - {key: QDRANT_API_KEY, sync: false}
+      - {key: API_KEY, sync: false}
+      - {key: ADMIN_KEY, sync: false}
