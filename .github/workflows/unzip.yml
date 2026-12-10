@@ -1,0 +1,48 @@
+name: Unzip and Build APK
+on:
+  push:
+    paths: ['nova-project.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          if [ -f nova-project.zip ]; then
+            unzip -oq nova-project.zip
+            rm nova-project.zip
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add -A
+            git commit -m "Unzip project" || echo "nothing to commit"
+            git push
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare Android project
+        working-directory: nova_app
+        run: |
+          flutter create . --platforms=android --project-name nova_app
+          sed -i 's/CardTheme(/CardThemeData(/' lib/core/theme.dart
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:usesCleartextTraffic="true"|' $M
+          flutter pub get
+      - name: Build APK
+        working-directory: nova_app
+        run: flutter build apk --release --dart-define=API_URL="$(tr -d '[:space:]' < api_url.txt)" --dart-define=API_KEY=change-me
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp nova_app/build/app/outputs/flutter-apk/app-release.apk nova.apk
+          gh release create "apk-${{ github.run_number }}" nova.apk --title "Nova APK #${{ github.run_number }}" --notes "نسخة تجريبية"
