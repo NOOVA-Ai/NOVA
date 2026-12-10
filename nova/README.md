@@ -2,7 +2,7 @@
 
 FastAPI + LiteLLM (توجيه النماذج) + Qdrant (RAG للمناهج). جاهز لمرحلة: تعليم مصر + شات + كود.
 
-## تشغيل
+
 ```bash
 cp .env.example .env
 docker compose up -d
@@ -26,3 +26,10 @@ curl -N localhost:8000/edu/ask -H 'x-api-key: change-me' -H 'x-user-id: u1' -H '
 3. صور (FLUX/ComfyUI) وفيديو (Wan 2.x) كخدمات منفصلة بطابور مهام (Celery/Redis).
 4. مراجعة بشرية من مدرسين وتقييم دقة الإجابات قبل الإطلاق.
 5. حقوق الكتب: ارفع المفتوح فقط أو بترخيص من الوزارة/الناشر.
+
+## نشر على Render (الأسهل)
+1. Qdrant Cloud: أنشئ Cluster مجاني وخذ الرابط والمفتاح.
+2. مزود النموذج: خذ مفتاح API (OpenAI أو Gemini...).
+3. render.com ← New ← Blueprint ← اختر الريبو (فولدر nova) ← أدخل المتغيرات.
+4. افتح `https://اسمك.onrender.com/docs`، ومن `/admin/ingest` ارفع كتاب PDF (Authorize بالـ x-admin-key).
+5. ضع رابط السيرفر في تشغيل Build APK (api_url) وقيمة API_KEY نفسها.

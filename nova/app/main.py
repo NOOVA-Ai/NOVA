@@ -1,7 +1,8 @@
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from . import credits, llm, prompts, rag
+from .ingest import ingest_pdf
 from .config import settings
 from .countries import COUNTRIES
 
@@ -89,3 +90,13 @@ async def edu_exam(r: ExamReq, u: str = Depends(user)):
         if qs:
             return {"questions": qs}
     raise HTTPException(502, "تعذر توليد الامتحان، حاول تاني")
+
+
+@app.post("/admin/ingest")
+def admin_ingest(file: UploadFile = File(...), country: str = Form("eg"), grade: str = Form(...), subject: str = Form(...),
+                 x_admin_key: str = Header(...)):
+    if x_admin_key != settings.admin_key:
+        raise HTTPException(401, "مفتاح الأدمن غير صحيح")
+    _check(country, grade)
+    n = ingest_pdf(file.file, file.filename or "book.pdf", country, grade, subject)
+    return {"chunks": n}
