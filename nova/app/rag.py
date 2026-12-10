@@ -7,6 +7,8 @@ COLLECTION = "curricula"
 
 @lru_cache
 def client() -> QdrantClient:
+    if not settings.qdrant_url:
+        return QdrantClient(path="qdrant_data")  # وضع محلي: بيتمسح لما السيرفر المجاني يعيد التشغيل
     return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key)
 
 def embed(texts: list[str], query: bool = False) -> list[list[float]]:

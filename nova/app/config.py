@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     code_model: str = "openai/gpt-4o-mini"
     llm_api_base: str | None = None
     embed_model: str = "openai/text-embedding-3-small"
-    qdrant_url: str = "http://localhost:6333"
+    qdrant_url: str = ""  # فارغ = تخزين محلي داخل السيرفر (للتجربة)
     qdrant_api_key: str | None = None
     api_key: str = "change-me"          # مفتاح التطبيق
     admin_key: str = "change-admin"     # مفتاح رفع الكتب
